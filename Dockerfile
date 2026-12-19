@@ -16,9 +16,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY entrypoint.sh /entrypoint.sh
 
-RUN useradd --uid 1000 --create-home sync && mkdir -p /data && chown sync /data \
+RUN useradd --uid 1000 --create-home playlist && mkdir -p /data && chown playlist /data \
  && chmod +x /entrypoint.sh
-USER sync
+USER playlist
 VOLUME /data
 EXPOSE 8000
 
