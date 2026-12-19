@@ -65,7 +65,13 @@ def _entries(report: Report, yt: list[Track]) -> list[tuple[Track, str]]:
 def download_zip() -> None:
     report, yt = fetch_both()
     _save_report(report)
-    results = downloader.download_all(_entries(report, yt))
+    try:
+        results = downloader.download_all(_entries(report, yt))
+    except downloader.BotBlocked as exc:
+        if not any(r[2] for r in exc.results):
+            raise  # nothing downloaded: show the error instead of an empty zip
+        results = exc.results
+        state.update(last_error=str(exc))
     path = downloader.build_zip(report.youtube_name, results)
     failed = sum(1 for r in results if not r[2])
     state.update(last_zip={"name": path.name, "songs": len(results) - failed, "failed": failed})

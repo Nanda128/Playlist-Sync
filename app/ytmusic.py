@@ -1,7 +1,7 @@
 """Read a YouTube Music playlist with ytmusicapi.
 
 Public and unlisted playlists need no login. For a private playlist, put a ytmusicapi
-browser.json in /data (see README.md).
+browser.json in /data (see SETUP.md).
 """
 
 from ytmusicapi import YTMusic
@@ -24,7 +24,8 @@ def parse_item(item: dict) -> Track | None:
         source="youtube",
         id=video_id,
         title=item.get("title") or "",
-        artists=[a["name"] for a in item.get("artists") or [] if a.get("name")],
+        # Auto-generated channels are named "Artist - Topic".
+        artists=[a["name"].removesuffix(" - Topic") for a in item.get("artists") or [] if a.get("name")],
         duration=item.get("duration_seconds"),
         album=(item.get("album") or {}).get("name", "") if item.get("album") else "",
     )

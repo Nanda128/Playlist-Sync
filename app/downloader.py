@@ -20,6 +20,7 @@ from .models import Track
 log = logging.getLogger("playlist-sync")
 AUDIO_EXTS = {".mp3", ".m4a", ".opus", ".ogg", ".webm", ".flac", ".aac", ".wav"}
 
+BLOCK_LIMIT = 3  # stop after this many "confirm you're not a bot" failures in a row
 lock = threading.Lock()
 progress: dict = {"running": False}
 
@@ -85,17 +86,40 @@ def safe_name(s: str) -> str:
 def download_all(entries: list[tuple[Track, str]]) -> list[tuple[Track, str, Path | None, str]]:
     """entries: (track to name the file after, YouTube videoId). Returns per-song results."""
     results = []
+    seen: set[str] = set()
+    entries = [e for e in entries if not (e[1] in seen or seen.add(e[1]))]  # drop duplicates
     total = len(entries)
+    blocked_in_a_row = 0
     for i, (track, video_id) in enumerate(entries, 1):
         set_progress(done=i - 1, total=total, current=track.label)
+        if blocked_in_a_row >= BLOCK_LIMIT:
+            # Retrying every song only makes YouTube trust the server's IP even less.
+            results.append((track, video_id, None, "skipped: YouTube is blocking this server (see SETUP.md, cookies)"))
+            continue
         try:
             results.append((track, video_id, download(video_id), ""))
+            blocked_in_a_row = 0
         except Exception as exc:  # yt-dlp raises many types; keep going with the rest
             msg = re.sub(r"\x1b\[[0-9;]*m", "", str(exc))[:300]
             log.warning("Download failed for %s (%s): %s", track.label, video_id, msg)
             results.append((track, video_id, None, msg))
+            blocked_in_a_row = blocked_in_a_row + 1 if "not a bot" in msg else 0
     set_progress(done=total, total=total, current="")
+    if blocked_in_a_row >= BLOCK_LIMIT:
+        raise BotBlocked(results)
     return results
+
+
+class BotBlocked(Exception):
+    """YouTube asked the server to sign in; carries the partial results."""
+
+    def __init__(self, results):
+        super().__init__(
+            "YouTube is asking this server to confirm it's not a bot, so downloads stopped. "
+            + ("Your cookies.txt has probably expired: export a fresh one. "
+               if config.YTDLP_COOKIES.exists() else "Add a cookies.txt to /data. ")
+            + "See SETUP.md, 'If YouTube blocks the server'.")
+        self.results = results
 
 
 def build_zip(name: str, results: list[tuple[Track, str, Path | None, str]]) -> Path:

@@ -174,3 +174,25 @@ def test_ntfy(monkeypatch):
     body = kw["json"]
     assert body["topic"] == "playlists" and body["click"] == config.PUBLIC_URL
     assert "- Y - C" in body["message"] and "http" not in body["message"]
+
+
+def test_stops_when_youtube_blocks(monkeypatch):
+    calls = []
+
+    def fake(video_id):
+        calls.append(video_id)
+        raise RuntimeError("ERROR: [youtube] x: Sign in to confirm you\u2019re not a bot.")
+
+    monkeypatch.setattr(downloader, "download", fake)
+    entries = [(yt(str(i), ["X"]), f"v{i}") for i in range(10)] + [(yt("dup", ["X"]), "v0")]
+    try:
+        downloader.download_all(entries)
+        raise AssertionError("expected BotBlocked")
+    except downloader.BotBlocked as exc:
+        assert len(calls) == downloader.BLOCK_LIMIT
+        assert len(exc.results) == 10 and "cookies" in str(exc)
+
+
+def test_topic_suffix_removed():
+    t = ytmusic.parse_item({"videoId": "v", "title": "Baggy Trousers", "artists": [{"name": "Madness - Topic"}]})
+    assert t.label == "Madness - Baggy Trousers"
