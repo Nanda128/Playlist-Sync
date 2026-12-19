@@ -1,7 +1,7 @@
 """Read a YouTube Music playlist with ytmusicapi.
 
 Public and unlisted playlists need no login. For a private playlist, put a ytmusicapi
-browser.json in /data (see SETUP.md).
+browser.json in /data (see README.md).
 """
 
 from ytmusicapi import YTMusic

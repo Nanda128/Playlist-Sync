@@ -1,7 +1,8 @@
 """Match songs across Spotify and YouTube Music by title, artist and length.
 
 The two services never share IDs, so matching is by name. Titles are cleaned first:
-"Song (feat. X) - 2011 Remaster" and "Song [Official Video]" both become "song".
+"Song (feat. X) - 2011 Remaster", "Song - Original Version 1979" and "Song [Official Video]"
+all become "song", but "Song - Live" and "Song (Remix)" stay different.
 """
 
 import re
@@ -11,16 +12,24 @@ from difflib import SequenceMatcher
 
 from .models import Track
 
-# Bracketed or dashed suffixes that don't change which song it is.
-NOISE = (
-    r"feat|ft|featuring|with|remaster|remastered|official|video|audio|lyric|lyrics|visualizer|"
-    r"explicit|clean|hd|hq|4k|mv|m/v|radio edit|single version|album version|original mix|mono|stereo"
+# A bracketed or " - " suffix is dropped ("(feat. X)", "- 2011 Remaster", "- Original Version 1979",
+# "[Official Video]") unless it names a different recording, like a live version or a remix.
+DISTINCT = (
+    r"live|remix|rmx|acoustic|instrumental|karaoke|cover|demo|unplugged|a cappella|acapella|"
+    r"slowed|sped up|nightcore|reverb|8d|edit|extended|orchestral|piano version|re-?recorded|"
+    r"taylor'?s version"
 )
+DISTINCT_RE = re.compile(rf"\b({DISTINCT})\b", re.I)
+# "radio edit" etc. are the same song even though "edit" is in DISTINCT.
+SAME_RE = re.compile(r"\b(radio edit|single edit|clean edit|explicit)\b", re.I)
 BRACKET_RE = re.compile(r"[\(\[\{]([^\)\]\}]*)[\)\]\}]")
-DASH_SUFFIX_RE = re.compile(rf"\s+-\s+.*\b({NOISE})\b.*$", re.I)
+DASH_SUFFIX_RE = re.compile(r"\s+[-\u2013\u2014]\s+(.*)$")
 FEAT_RE = re.compile(r"\s+(feat\.?|ft\.?|featuring)\s+.*$", re.I)
-NOISE_RE = re.compile(rf"\b({NOISE})\b", re.I)
 ARTIST_SUFFIX_RE = re.compile(r"(vevo|\s*-\s*topic|\s+official)$", re.I)
+
+
+def _distinct(text: str) -> bool:
+    return bool(DISTINCT_RE.search(SAME_RE.sub("", text)))
 
 
 def _plain(s: str) -> str:
@@ -32,8 +41,8 @@ def _plain(s: str) -> str:
 
 
 def clean_title(title: str) -> str:
-    t = BRACKET_RE.sub(lambda m: "" if NOISE_RE.search(m.group(1)) else m.group(0), title)
-    t = DASH_SUFFIX_RE.sub("", t)
+    t = BRACKET_RE.sub(lambda m: m.group(0) if _distinct(m.group(1)) else "", title)
+    t = DASH_SUFFIX_RE.sub(lambda m: m.group(0) if _distinct(m.group(1)) else "", t)
     t = FEAT_RE.sub("", t)
     return _plain(t)
 
@@ -76,13 +85,37 @@ def _length_ok(a: Track, b: Track, slack: int = 15) -> bool:
     return abs(a.duration - b.duration) <= max(slack, 0.1 * max(a.duration, b.duration))
 
 
+FILLER = {
+    "original", "version", "versions", "edition", "deluxe", "bonus", "track", "remaster", "remastered",
+    "mono", "stereo", "single", "album", "radio", "edit", "explicit", "clean", "official", "audio",
+    "video", "lyrics", "lyric", "hd", "hq", "from", "the", "soundtrack", "ost", "anniversary",
+    "expanded", "special", "digital", "mix", "mixed", "and", "s",
+}
+
+
+def _prefix_match(ta: set[str], tb: set[str]) -> bool:
+    """"in the navy" vs "in the navy 1979 version": one title starts the other, and the
+    extra words are only years and words like "version" or "remastered"."""
+    for x in ta:
+        for y in tb:
+            short, long = sorted((x, y), key=len)
+            if len(short) >= 3 and long.startswith(short + " "):
+                extra = long[len(short):].split()
+                if all(w.isdigit() or w in FILLER for w in extra):
+                    return True
+    return False
+
+
 def score(a: Track, b: Track) -> float:
     """0 to 1: how likely a and b are the same song."""
     ta, tb = title_variants(a), title_variants(b)
-    if ta & tb and _artists_overlap(a, b):
+    overlap = _artists_overlap(a, b)
+    if ta & tb and overlap:
         return 1.0 if _length_ok(a, b, 30) else 0.8
+    if overlap and _prefix_match(ta, tb) and _length_ok(a, b, 30):
+        return 0.9
     best = max((SequenceMatcher(None, x, y).ratio() for x in ta for y in tb), default=0)
-    if not _artists_overlap(a, b):
+    if not overlap:
         best *= 0.75
     if not _length_ok(a, b):
         best *= 0.8

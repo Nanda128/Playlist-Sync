@@ -3,7 +3,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-os.environ.update(DATA_DIR=tempfile.mkdtemp(), SECRET_KEY="k", ACCESS_CODE="letmein", SPOTIFY_CLIENT_ID="id", SPOTIFY_CLIENT_SECRET="sec",
+os.environ.update(DATA_DIR=tempfile.mkdtemp(), SECRET_KEY="k", ACCESS_CODE="letmein", SPOTIFY_CLIENT_ID="id",
+                  SPOTIFY_CLIENT_SECRET="sec",
                   SPOTIFY_PLAYLIST="https://open.spotify.com/playlist/37i9dQZF1DX?si=abc",
                   YTM_PLAYLIST="https://music.youtube.com/playlist?list=PLxyz&si=1")
 
@@ -30,6 +31,8 @@ def test_clean_title():
     assert compare.clean_title("Song (feat. Someone)") == "song"
     assert compare.clean_title("Song [Official Music Video]") == "song"
     assert compare.clean_title("Song (Live at Wembley)") == "song live at wembley"
+    assert compare.clean_title("In the Navy - Original Version 1979") == "in the navy"
+    assert compare.clean_title("Song - Live") == "song live"
     assert compare.clean_title("Beyoncé feat. X") == "beyonce"
 
 
@@ -41,6 +44,12 @@ def test_matching_variants():
         (sp("Rock & Roll", ["Led Zeppelin"]), yt("Rock and Roll", ["Led Zeppelin - Topic"])),
         (sp("Get Lucky (feat. Pharrell Williams)", ["Daft Punk", "Pharrell Williams"]),
          yt("Get Lucky", ["Daft Punk"])),
+        (sp("In the Navy - Original Version 1979", ["Village People"], 345),
+         yt("In The Navy", ["Village People"], 340)),
+        (sp("In the Navy", ["Village People"]), yt("Village People - In the Navy (1979)", ["Village People VEVO"])),
+        (sp("Song - Radio Edit", ["Band"]), yt("Song", ["Band"], 210)),
+        (sp("Song - 2009 Version", ["Band"]), yt("Song (Deluxe Edition Bonus)", ["Band"])),
+        (sp("Song", ["Band"]), yt("Song 1979 Version", ["Band"])),
     ]
     for a, b in pairs:
         assert compare.same_song(a, b), (a.title, b.title, compare.score(a, b))
@@ -50,6 +59,10 @@ def test_non_matches():
     assert not compare.same_song(sp("Hello", ["Adele"]), yt("Hello", ["Lionel Richie"], 250))
     assert not compare.same_song(sp("Yellow", ["Coldplay"]), yt("Clocks", ["Coldplay"]))
     assert not compare.same_song(sp("Song", ["Band"], 200), yt("Song (Live at Wembley)", ["Band"], 420))
+    assert not compare.same_song(sp("Song - Live", ["Band"]), yt("Song", ["Band"]))
+    assert not compare.same_song(sp("Song - Remix", ["Band"]), yt("Song", ["Band"]))
+    assert not compare.same_song(sp("Song", ["Band"]), yt("Song Remix", ["Band"]))
+    assert not compare.same_song(sp("Love", ["Band"]), yt("Love Story", ["Band"]))
 
 
 def test_compare_report_and_ignore():
