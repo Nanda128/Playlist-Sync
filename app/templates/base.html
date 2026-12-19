@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block head %}{% endblock %}
+    <title>Playlist sync</title>
+    <style>
+        :root {
+            --bg: #f4f4f1;
+            --card: #fff;
+            --text: #1b1b1b;
+            --soft: #666;
+            --rule: #ddd;
+            --accent: #1db954;
+            --yt: #e02020;
+            --warn: #a4271f;
+            color-scheme: light dark;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #141414;
+                --card: #1f1f1f;
+                --text: #eee;
+                --soft: #aaa;
+                --rule: #333;
+                --warn: #f08a80;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 16px/1.5 system-ui, sans-serif;
+        }
+
+        main {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 24px 16px 64px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin: 0 0 4px;
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            margin: 0 0 12px;
+        }
+
+        section {
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin: 16px 0;
+        }
+
+        .soft {
+            color: var(--soft);
+            font-size: .9rem;
+        }
+
+        .warn {
+            color: var(--warn);
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button, .btn {
+            font: inherit;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--rule);
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        button.primary, .btn.primary {
+            background: var(--text);
+            color: var(--bg);
+            border-color: var(--text);
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        ul.tracks {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        ul.tracks li {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 6px 0;
+            border-top: 1px solid var(--rule);
+        }
+
+        ul.tracks li:first-child {
+            border-top: 0;
+        }
+
+        ul.tracks form {
+            margin: 0;
+        }
+
+        ul.tracks button {
+            padding: 2px 8px;
+            font-size: .85rem;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        .sp {
+            color: var(--accent);
+        }
+
+        .yt {
+            color: var(--yt);
+        }
+
+        progress {
+            width: 100%;
+        }
+
+        input[type=password] {
+            font: inherit;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--rule);
+            width: 100%;
+            max-width: 320px;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        dl {
+            display: grid;
+            grid-template-columns:max-content 1fr;
+            gap: 4px 16px;
+            margin: 0;
+        }
+
+        dt {
+            color: var(--soft);
+        }
+
+        dd {
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+<main>{% block body %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Playlist sync</h1>
+<section>
+    <form method="post" action="/login" class="row">
+        <input type="password" name="code" placeholder="Access code" autofocus required>
+        <button class="primary">Open</button>
+    </form>
+    {% if error %}<p class="warn">That code didn't work.</p>{% endif %}
+</section>
+{% endblock %}

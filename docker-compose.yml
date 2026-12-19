@@ -1,0 +1,37 @@
+services:
+  playlist-sync:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "8000"
+    volumes:
+      - playlist_sync_data:/data
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL}
+      SECRET_KEY: ${SECRET_KEY}
+      ACCESS_CODE: ${ACCESS_CODE}
+      TZ: ${TZ:-Europe/Dublin}
+      CHECK_TIME: ${CHECK_TIME:-08:00}
+      NOTIFY_ON: ${NOTIFY_ON:-changes}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET}
+      SPOTIFY_PLAYLIST: ${SPOTIFY_PLAYLIST}
+      YTM_PLAYLIST: ${YTM_PLAYLIST}
+      NTFY_URL: ${NTFY_URL:-}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      NTFY_TOKEN: ${NTFY_TOKEN:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_TO: ${MAIL_TO:-}
+      AUDIO_FORMAT: ${AUDIO_FORMAT:-mp3}
+      AUTO_DOWNLOAD: ${AUTO_DOWNLOAD:-false}
+      INCLUDE_SPOTIFY_ONLY: ${INCLUDE_SPOTIFY_ONLY:-true}
+      KEEP_ZIPS: ${KEEP_ZIPS:-1}
+      YTDLP_AUTO_UPDATE: ${YTDLP_AUTO_UPDATE:-true}
+
+volumes:
+  playlist_sync_data:

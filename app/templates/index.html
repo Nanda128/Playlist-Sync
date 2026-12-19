@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block head %}{% if progress.running %}
+<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% macro tracklist(items, side) %}
+<ul class="tracks">
+    {% for t in items %}
+    <li>
+    <span><a href="{{ t.url }}" target="_blank" rel="noopener">{{ t.label }}</a>
+      · <a class="soft" href="{{ t.search }}" target="_blank" rel="noopener">find on {{ side }}</a></span>
+        <form method="post" action="/ignore"><input type="hidden" name="key" value="{{ t.key }}">
+            <button title="Stop reporting this song">Ignore</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+{% block body %}
+{% set r = s.last_report %}
+<h1>Playlist sync</h1>
+<p class="soft">
+    {% if r %}Last checked {{ r.at.replace("T", " ")[:16] }} UTC.{% else %}Not checked yet.{% endif %}
+    {% if s.next_check %}Next check {{ s.next_check.replace("T", " ")[:16] }} ({{ cfg.TZ }}).{% endif %}
+</p>
+
+{% if s.last_error %}
+<section><p class="warn" style="margin:0">{{ s.last_error }}</p></section>{% endif %}
+
+{% if progress.running %}
+<section>
+    <h2>{{ "Checking playlists" if progress.kind == "check" else "Downloading" }}…</h2>
+    {% if progress.total %}
+    <progress value="{{ progress.done }}" max="{{ progress.total }}"></progress>
+    <p class="soft">{{ progress.done }} of {{ progress.total }}{% if progress.current %} · {{ progress.current }}{%
+        endif %}</p>
+    {% else %}<p class="soft">{{ progress.current or "Starting" }}</p>{% endif %}
+</section>
+{% endif %}
+
+<section>
+    <h2>Differences</h2>
+    {% if not r %}
+    <p class="soft">Run a check to compare the playlists.</p>
+    {% else %}
+    <p class="soft"><span class="sp">{{ r.spotify_name }}</span> has {{ r.spotify_count }} songs,
+        <span class="yt">{{ r.youtube_name }}</span> has {{ r.youtube_count }}. {{ r.matched }} matched.</p>
+    {% if not r.only_spotify and not r.only_youtube %}<p>Both playlists have the same songs.</p>{% endif %}
+    {% if r.only_spotify %}<h2 class="sp">Only on Spotify ({{ r.only_spotify|length }})</h2>{{ tracklist(r.only_spotify,
+    "YouTube Music") }}{% endif %}
+    {% if r.only_youtube %}<h2 class="yt" style="margin-top:16px">Only on YouTube Music ({{ r.only_youtube|length
+    }})</h2>{{ tracklist(r.only_youtube, "Spotify") }}{% endif %}
+    {% endif %}
+    <form method="post" action="/run/check" style="margin-top:14px">
+        <button class="primary" {% if progress.running %}disabled{% endif %}>Check now</button>
+    </form>
+</section>
+
+<section>
+    <h2>Download as .zip</h2>
+    <p class="soft">Downloads every song on the YouTube Music playlist{% if cfg.INCLUDE_SPOTIFY_ONLY %}, plus
+        Spotify-only songs found by searching YouTube Music{% endif %}, as {{ cfg.AUDIO_FORMAT }}. Songs already
+        downloaded are reused ({{ library_count }} in the library now).</p>
+    {% for z in zips %}
+    <p><a class="btn" href="/zips/{{ z.name }}">{{ z.name }}</a> <span class="soft">{{ z.mb }} MB · {{ z.at.strftime("%d %b %H:%M") }}</span>
+    </p>
+    {% endfor %}
+    {% if s.last_zip and s.last_zip.failed %}<p class="warn">{{ s.last_zip.failed }} songs failed in the last zip;
+    they're listed in FAILED.txt inside it.</p>{% endif %}
+    <form method="post" action="/run/download">
+        <button class="primary" {% if progress.running %}disabled{% endif %}>Build a new zip</button>
+    </form>
+</section>
+
+<section>
+    <h2>Setup</h2>
+    <dl>
+        <dt>Spotify</dt>
+        <dd>
+            {% if not spotify_configured %}<span class="warn">Not set up (SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_PLAYLIST)</span>
+            {% elif spotify_connected %}Connected · <a href="/spotify/login">reconnect</a>
+            {% else %}<a class="btn primary" href="/spotify/login">Connect Spotify</a>{% endif %}
+        </dd>
+        <dt>YouTube Music</dt>
+        <dd>{{ cfg.YTM_PLAYLIST or "Not set (YTM_PLAYLIST)" }} · {{ "signed in (browser.json)" if ytm_private else
+            "public/unlisted access" }}
+        </dd>
+        <dt>yt-dlp cookies</dt>
+        <dd>{{ "cookies.txt in use" if cookies else "none" }}</dd>
+        <dt>Daily check</dt>
+        <dd>{{ cfg.CHECK_TIME }} {{ cfg.TZ }} · notify on {{ cfg.NOTIFY_ON }} via
+            {{ ["ntfy (" ~ cfg.NTFY_TOPIC ~ ")" if cfg.NTFY_URL and cfg.NTFY_TOPIC, "Discord" if
+            cfg.DISCORD_WEBHOOK_URL, "email" if cfg.SMTP_HOST and cfg.MAIL_TO]|select|join(", ") or "nothing set up" }}
+        </dd>
+        {% if s.ignored %}
+        <dt>Ignored</dt>
+        <dd>
+            {% for k in s.ignored %}
+            <form method="post" action="/ignore" style="display:inline"><input type="hidden" name="key" value="{{ k }}"><input
+                    type="hidden" name="undo" value="1">
+                <button title="Report this song again">{{ k }} ✕</button>
+            </form>
+            {% endfor %}
+        </dd>
+        {% endif %}
+    </dl>
+</section>
+{% endblock %}
