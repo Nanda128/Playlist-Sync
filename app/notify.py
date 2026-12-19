@@ -5,7 +5,7 @@ import smtplib
 from email.message import EmailMessage
 from urllib.parse import quote_plus
 
-import httpx
+import requests
 
 from . import config
 from .compare import Report
@@ -71,13 +71,13 @@ def send_ntfy(title: str, message: str, tags: list[str], priority: int = 3) -> b
     if len(message) > 3900:  # ntfy turns longer messages into attachments
         message = message[:3900] + "\n..."
     try:
-        r = httpx.post(config.NTFY_URL, headers=headers, timeout=20, json={
+        r = requests.post(config.NTFY_URL, headers=headers, timeout=20, json={
             "topic": config.NTFY_TOPIC, "title": title, "message": message,
             "tags": tags, "priority": priority, "click": config.PUBLIC_URL,
             "actions": [{"action": "view", "label": "Open", "url": config.PUBLIC_URL}]})
         r.raise_for_status()
         return True
-    except httpx.HTTPError as exc:
+    except requests.RequestException as exc:
         log.error("ntfy failed: %s", exc)
         return False
 
@@ -94,12 +94,12 @@ def send_text(subject: str, md: str, text: str, short: str | None = None,
         if len(body) > 1900:
             body = body[:1900] + f"\n...\nFull list: {config.PUBLIC_URL}"
         try:
-            r = httpx.post(config.DISCORD_WEBHOOK_URL, timeout=20, json={
+            r = requests.post(config.DISCORD_WEBHOOK_URL, timeout=20, json={
                 "content": body, "flags": 4,  # 4 = suppress link previews
                 "allowed_mentions": {"parse": []}})
             r.raise_for_status()
             sent.append("discord")
-        except httpx.HTTPError as exc:
+        except requests.RequestException as exc:
             log.error("Discord webhook failed: %s", exc)
     if config.SMTP_HOST and config.MAIL_TO:
         body = text

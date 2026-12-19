@@ -1,0 +1,3 @@
+-r requirements.txt
+pytest
+httpx  # only for FastAPI's TestClient, never installed in the image

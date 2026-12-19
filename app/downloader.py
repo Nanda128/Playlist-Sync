@@ -36,7 +36,7 @@ def cached_file(video_id: str) -> Path | None:
 
 
 def glob_escape(s: str) -> str:
-    return re.sub(r"([\[\]*?])", r"[\1]", s)
+    return re.sub(r"([\[\]\*\?])", r"[\1]", s)
 
 
 def _ydl_options() -> dict:

@@ -10,7 +10,7 @@ import secrets
 import time
 from urllib.parse import urlencode
 
-import httpx
+import requests
 
 from . import config, state
 from .models import Track
@@ -51,7 +51,7 @@ def _basic() -> str:
 
 
 def _token_request(data: dict) -> dict:
-    r = httpx.post(TOKEN_URL, data=data, headers={"Authorization": _basic()}, timeout=20)
+    r = requests.post(TOKEN_URL, data=data, headers={"Authorization": _basic()}, timeout=20)
     if r.status_code != 200:
         raise SpotifyError(f"Spotify token request failed ({r.status_code}): {r.text[:200]}")
     tok = r.json()
@@ -80,9 +80,10 @@ def _access_token() -> str:
                            "refresh_token": s["spotify_refresh_token"]})["access_token"]
 
 
-def _get(client: httpx.Client, url: str, params: dict | None = None) -> dict:
+def _get(client: requests.Session, url: str, params: dict | None = None) -> dict:
     for _ in range(5):
-        r = client.get(url, params=params, headers={"Authorization": f"Bearer {_access_token()}"})
+        r = client.get(url, params=params, timeout=30,
+                       headers={"Authorization": f"Bearer {_access_token()}"})
         if r.status_code == 429:
             time.sleep(min(int(r.headers.get("Retry-After", "5")), 60))
             continue
@@ -117,7 +118,7 @@ def parse_row(row: dict) -> Track | None:
 
 def fetch_playlist() -> tuple[str, list[Track]]:
     pid = config.SPOTIFY_PLAYLIST
-    with httpx.Client(timeout=30) as client:
+    with requests.Session() as client:
         meta = _get(client, f"{API}/playlists/{pid}", {"fields": "name"})
         tracks: list[Track] = []
         url: str | None = f"{API}/playlists/{pid}/items"

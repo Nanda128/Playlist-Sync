@@ -16,7 +16,7 @@ NOISE = (
     r"feat|ft|featuring|with|remaster|remastered|official|video|audio|lyric|lyrics|visualizer|"
     r"explicit|clean|hd|hq|4k|mv|m/v|radio edit|single version|album version|original mix|mono|stereo"
 )
-BRACKET_RE = re.compile(r"[(\[{]([^)\]}]*)[)\]}]")
+BRACKET_RE = re.compile(r"[\(\[\{]([^\)\]\}]*)[\)\]\}]")
 DASH_SUFFIX_RE = re.compile(rf"\s+-\s+.*\b({NOISE})\b.*$", re.I)
 FEAT_RE = re.compile(r"\s+(feat\.?|ft\.?|featuring)\s+.*$", re.I)
 NOISE_RE = re.compile(rf"\b({NOISE})\b", re.I)

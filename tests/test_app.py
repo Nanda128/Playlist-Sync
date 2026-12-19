@@ -153,7 +153,7 @@ def test_ntfy(monkeypatch):
     monkeypatch.setattr(config, "NTFY_TOPIC", "playlists")
     monkeypatch.setattr(config, "NTFY_TOKEN", "tk_abc")
     monkeypatch.setattr(config, "DISCORD_WEBHOOK_URL", "")
-    monkeypatch.setattr(notify.httpx, "post", lambda url, **kw: calls.append((url, kw)) or Resp())
+    monkeypatch.setattr(notify.requests, "post", lambda url, **kw: calls.append((url, kw)) or Resp())
     r = compare.compare("S", [sp("C", ["Y"])], "Y", [yt("D", ["Z"])])
     assert notify.send(r) == ["ntfy"]
     url, kw = calls[0]

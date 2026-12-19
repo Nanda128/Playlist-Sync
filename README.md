@@ -110,4 +110,4 @@ Downloading from YouTube goes against YouTube's terms of service, and keeping co
 
 - **Data:** the `playlist_sync_data` volume holds `state.json` (Spotify token, last report, ignore list), `library/` (cached songs) and `zips/`.
 - **Memory:** about 100 MB while idle, more while ffmpeg converts a song.
-- **Tests:** `pip install -r requirements.txt pytest` and then `pytest tests` (no network needed).
+- **Tests:** `pip install -r requirements-dev.txt` and then `pytest tests` (no network needed).
